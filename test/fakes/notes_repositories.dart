@@ -14,6 +14,18 @@ import 'package:awesomenotes/repositories/notes_repository.dart';
 /// which a single-subscription stream rejects ("Stream has already been
 /// listened to").
 class InMemoryNotesRepository implements NotesRepository {
+  InMemoryNotesRepository({
+    this.createError,
+    this.updateError,
+    this.deleteError,
+  });
+
+  /// When non-null, the matching CRUD method fails with this error while
+  /// keeping [watchNotes] healthy.
+  Object? createError;
+  Object? updateError;
+  Object? deleteError;
+
   final Map<String, StreamController<List<Note>>> _streams = {};
   final Map<String, List<Note>> _notes = {};
 
@@ -61,6 +73,9 @@ class InMemoryNotesRepository implements NotesRepository {
     required String title,
     required String body,
   }) async {
+    if (createError != null) {
+      throw createError!;
+    }
     final now = DateTime.now().toUtc();
     final id = 'note-${_all(uid).length + 1}';
     final note = Note(id: id, title: title, body: body, updatedAt: now);
@@ -76,6 +91,9 @@ class InMemoryNotesRepository implements NotesRepository {
     required String title,
     required String body,
   }) async {
+    if (updateError != null) {
+      throw updateError!;
+    }
     final now = DateTime.now().toUtc();
     _notes[uid] = _all(uid)
         .map((n) => n.id == noteId
@@ -87,6 +105,9 @@ class InMemoryNotesRepository implements NotesRepository {
 
   @override
   Future<void> deleteNote(String uid, String noteId) async {
+    if (deleteError != null) {
+      throw deleteError!;
+    }
     _notes[uid] = _all(uid).where((n) => n.id != noteId).toList();
     _emit(uid);
   }

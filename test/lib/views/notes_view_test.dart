@@ -92,6 +92,14 @@ void main() {
       expect(find.textContaining('Please give the note a title.'),
           findsOneWidget);
       expect(find.byKey(const Key('dismiss-error')), findsOneWidget);
+      expect(find.text('No notes yet. Tap + to add one.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('dismiss-error')));
+      await tester.pumpAndSettle();
+
+      expect(
+          find.textContaining('Please give the note a title.'), findsNothing);
+      expect(find.text('No notes yet. Tap + to add one.'), findsOneWidget);
     });
 
     testWidgets('cancelling the editor discards the draft', (tester) async {
@@ -177,6 +185,76 @@ void main() {
 
       expect(repo.notesFor('test-user'), hasLength(1));
       expect(find.text('Keep me'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a failed delete shows an inline banner and keeps the list visible',
+        (tester) async {
+      final repo = InMemoryNotesRepository(
+        deleteError: StateError('delete-failed'),
+      );
+      repo.seed('test-user', [
+        _note('n1', 'Keep me', '', DateTime.utc(2026, 1, 1)),
+        _note('n2', 'Cannot delete', '', DateTime.utc(2026, 2, 1)),
+      ]);
+      await tester.pumpWidget(_app(repo));
+      await tester.pumpAndSettle();
+
+      await tester.drag(
+        find.byKey(const Key('dismissible-0-n2')),
+        const Offset(-400, 0),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('confirm-delete')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('delete-failed'), findsOneWidget);
+      expect(find.byKey(const Key('dismiss-error')), findsOneWidget);
+      expect(find.byKey(const Key('notes-list')), findsOneWidget);
+      expect(find.text('Keep me'), findsOneWidget);
+      expect(find.text('Cannot delete'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('dismiss-error')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('delete-failed'), findsNothing);
+      expect(find.byKey(const Key('dismiss-error')), findsNothing);
+      expect(find.byKey(const Key('notes-list')), findsOneWidget);
+      expect(find.text('Keep me'), findsOneWidget);
+      expect(find.text('Cannot delete'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a failed save shows an inline banner and keeps the list visible',
+        (tester) async {
+      final repo = InMemoryNotesRepository(
+        createError: StateError('save-failed'),
+      );
+      repo.seed('test-user', [
+        _note('n1', 'Existing note', 'still here', DateTime.utc(2026, 1, 1)),
+      ]);
+      await tester.pumpWidget(_app(repo));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('add-note')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('note-title')), 'Will fail');
+      await tester.tap(find.byKey(const Key('save-note')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('save-failed'), findsOneWidget);
+      expect(find.byKey(const Key('dismiss-error')), findsOneWidget);
+      expect(find.byKey(const Key('notes-list')), findsOneWidget);
+      expect(find.text('Existing note'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('dismiss-error')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('save-failed'), findsNothing);
+      expect(find.byKey(const Key('notes-list')), findsOneWidget);
+      expect(find.text('Existing note'), findsOneWidget);
     });
 
     testWidgets('a repository error renders the error state', (tester) async {

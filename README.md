@@ -13,7 +13,8 @@ notes screen backed by Cloud Firestore (see [Data model](#data-model)).
 - **Notes** — the signed-in home screen. Lists your notes (newest
   first), creates notes from the FAB, edits them in place, and deletes
   via swipe-to-dismiss with a confirm dialog. Includes loading, empty,
-  and error states, plus a sign-out menu in the app bar.
+  and stream error states, an inline dismissible error banner for failed
+  saves/deletes, plus a sign-out menu in the app bar.
 
 Unauthenticated users land on Login; a signed-in but unverified user
 lands on Verify email; a verified user lands on Notes.
