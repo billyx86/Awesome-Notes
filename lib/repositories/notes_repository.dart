@@ -51,7 +51,8 @@ abstract class NotesRepository {
 /// users/{uid}/notes/{noteId}
 ///   title:     string   (non-empty)
 ///   body:      string   (may be empty)
-///   updatedAt: Timestamp (set by the client; bumped on every edit)
+///   updatedAt: Timestamp (stamped by Firestore via FieldValue.serverTimestamp()
+///                         on create and on every edit)
 /// ```
 ///
 /// A single-field `orderBy('updatedAt')` needs no composite index.
@@ -88,11 +89,18 @@ class FirestoreNotesRepository implements NotesRepository {
     required String title,
     required String body,
   }) async {
-    final updatedAt = DateTime.now().toUtc();
-    final ref = await _collection(uid).add(
-      Note(id: '', title: title, body: body, updatedAt: updatedAt).toMap(),
+    final localUpdatedAt = DateTime.now().toUtc();
+    final ref = await _collection(uid).add({
+      'title': title,
+      'body': body,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    return Note(
+      id: ref.id,
+      title: title,
+      body: body,
+      updatedAt: localUpdatedAt,
     );
-    return Note(id: ref.id, title: title, body: body, updatedAt: updatedAt);
   }
 
   @override
@@ -102,11 +110,10 @@ class FirestoreNotesRepository implements NotesRepository {
     required String title,
     required String body,
   }) {
-    final updatedAt = DateTime.now().toUtc();
     return _collection(uid).doc(noteId).set({
       'title': title,
       'body': body,
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      'updatedAt': FieldValue.serverTimestamp(),
     });
   }
 

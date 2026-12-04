@@ -102,7 +102,7 @@ enforced by `firestore.rules`:
 users/{uid}/notes/{noteId}
 ├── title:      string    (non-empty)
 ├── body:       string    (may be empty)
-└── updatedAt:  timestamp (UTC)
+└── updatedAt:  timestamp (server timestamp, UTC)
 ```
 
 - **`uid`** is the signed-in user's `FirebaseAuth().currentUser.uid`.
@@ -112,9 +112,11 @@ users/{uid}/notes/{noteId}
   user's notes.
 - **`noteId`** is an auto-generated Firestore document id
   (`collection().doc().id` — see `FirestoreNotesRepository.createNote`).
-- **`updatedAt`** is set on create and re-stamped on every edit; the
-  notes list is ordered by it, descending, and `watchNotes` caps the
-  query at 200 most recent notes by default (`defaultNotesLimit`).
+- **`updatedAt`** is stamped by Firestore (`FieldValue.serverTimestamp()`)
+  on create and on every edit (the client only stamps the in-memory `Note`
+  returned by `createNote` until the stream reconciles); the notes list is
+  ordered by it, descending, and `watchNotes` caps the query at 200 most
+  recent notes by default (`defaultNotesLimit`).
 
 The app talks to Firestore only through the `NotesRepository`
 interface, so widget tests run against an in-memory fake
