@@ -13,7 +13,8 @@ notes screen backed by Cloud Firestore (see [Data model](#data-model)).
 - **Notes** — the signed-in home screen. Lists your notes (newest
   first), creates notes from the FAB, edits them in place, and deletes
   via swipe-to-dismiss with a confirm dialog. Includes loading, empty,
-  and error states, plus a sign-out menu in the app bar.
+  and stream error states, an inline dismissible error banner for failed
+  saves/deletes, plus a sign-out menu in the app bar.
 
 Unauthenticated users land on Login; a signed-in but unverified user
 lands on Verify email; a verified user lands on Notes.
@@ -101,7 +102,7 @@ enforced by `firestore.rules`:
 users/{uid}/notes/{noteId}
 ├── title:      string    (non-empty)
 ├── body:       string    (may be empty)
-└── updatedAt:  timestamp (UTC)
+└── updatedAt:  timestamp (server timestamp, UTC)
 ```
 
 - **`uid`** is the signed-in user's `FirebaseAuth().currentUser.uid`.
@@ -111,8 +112,11 @@ users/{uid}/notes/{noteId}
   user's notes.
 - **`noteId`** is an auto-generated Firestore document id
   (`collection().doc().id` — see `FirestoreNotesRepository.createNote`).
-- **`updatedAt`** is set on create and re-stamped on every edit; the
-  notes list is ordered by it, descending.
+- **`updatedAt`** is stamped by Firestore (`FieldValue.serverTimestamp()`)
+  on create and on every edit (the client only stamps the in-memory `Note`
+  returned by `createNote` until the stream reconciles); the notes list is
+  ordered by it, descending, and `watchNotes` caps the query at 200 most
+  recent notes by default (`defaultNotesLimit`).
 
 The app talks to Firestore only through the `NotesRepository`
 interface, so widget tests run against an in-memory fake
@@ -122,7 +126,7 @@ interface, so widget tests run against an in-memory fake
 
 ```sh
 flutter analyze   # static analysis (clean)
-flutter test      # 26 tests, no Firebase backend required
+flutter test      # 29 tests, no Firebase backend required
 ```
 
 ## Project layout

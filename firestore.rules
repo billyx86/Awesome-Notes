@@ -19,8 +19,8 @@ service cloud.firestore {
 
     // A well-formed note document: title (non-empty string), body (string,
     // may be empty), updatedAt present. (Firestore rules have no `timestamp`
-    // type check, so only presence is enforced; the client always stamps a
-    // server-acceptable Timestamp via Note.toMap.)
+    // type check, so only presence is enforced; the client stamps the
+    // server-resolved Timestamp via FieldValue.serverTimestamp().)
     function isNote() {
       return request.resource.data.keys().hasAll(['title', 'body', 'updatedAt'])
         && request.resource.data.title is string
