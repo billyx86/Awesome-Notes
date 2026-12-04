@@ -265,4 +265,32 @@ void main() {
       expect(find.textContaining('permission-denied'), findsOneWidget);
     });
   });
+
+  group('InMemoryNotesRepository', () {
+    test('watchNotes respects limit and returns newest notes first', () async {
+      final repo = InMemoryNotesRepository();
+      repo.seed('test-user', [
+        _note('n1', 'Oldest', '', DateTime.utc(2026, 1, 1)),
+        _note('n2', 'Middle', '', DateTime.utc(2026, 2, 1)),
+        _note('n3', 'Newest', '', DateTime.utc(2026, 3, 1)),
+      ]);
+
+      final snapshots = <List<Note>>[];
+      final sub = repo.watchNotes('test-user', limit: 2).listen(snapshots.add);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(snapshots, hasLength(1));
+      expect(snapshots.single.map((n) => n.id).toList(), ['n3', 'n2']);
+
+      final created = await repo.createNote(
+        'test-user',
+        title: 'Fresh',
+        body: '',
+      );
+      expect(snapshots, hasLength(2));
+      expect(snapshots.last.map((n) => n.id).toList(), [created.id, 'n3']);
+
+      await sub.cancel();
+    });
+  });
 }

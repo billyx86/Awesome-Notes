@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/note.dart';
 
+/// Default maximum number of notes streamed by [NotesRepository.watchNotes].
+const int defaultNotesLimit = 200;
+
 /// Data access for one signed-in user's notes.
 ///
 /// The Firestore-backed [FirestoreNotesRepository] scopes every document
@@ -13,8 +16,12 @@ import '../models/note.dart';
 /// The [NotesRepository] interface exists so the UI (and its tests) can be
 /// exercised with an in-memory fake — no Firebase SDK, no network.
 abstract class NotesRepository {
-  /// A live view of the user's notes, sorted by `updatedAt` newest first.
-  Stream<List<Note>> watchNotes(String uid);
+  /// A live view of up to [limit] of the user's most recent notes, sorted by
+  /// `updatedAt` newest first.
+  Stream<List<Note>> watchNotes(
+    String uid, {
+    int limit = defaultNotesLimit,
+  });
 
   /// Create a note and return it with its assigned id.
   Future<Note> createNote(
@@ -62,9 +69,13 @@ class FirestoreNotesRepository implements NotesRepository {
   }
 
   @override
-  Stream<List<Note>> watchNotes(String uid) {
+  Stream<List<Note>> watchNotes(
+    String uid, {
+    int limit = defaultNotesLimit,
+  }) {
     return _collection(uid)
         .orderBy('updatedAt', descending: true)
+        .limit(limit)
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => Note.fromMap(doc.id, doc.data()))

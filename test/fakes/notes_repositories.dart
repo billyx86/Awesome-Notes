@@ -26,7 +26,7 @@ class InMemoryNotesRepository implements NotesRepository {
   Object? updateError;
   Object? deleteError;
 
-  final Map<String, StreamController<List<Note>>> _streams = {};
+  final Map<String, Map<int, StreamController<List<Note>>>> _streams = {};
   final Map<String, List<Note>> _notes = {};
 
   List<Note> _all(String uid) => _notes[uid] ?? const [];
@@ -38,9 +38,12 @@ class InMemoryNotesRepository implements NotesRepository {
   }
 
   void _emit(String uid) {
-    final controller = _streams[uid];
-    if (controller == null) return; // no one listening yet
-    controller.add(_sorted(uid));
+    final byLimit = _streams[uid];
+    if (byLimit == null) return; // no one listening yet
+    final sorted = _sorted(uid);
+    byLimit.forEach((limit, controller) {
+      controller.add(sorted.take(limit).toList(growable: false));
+    });
   }
 
   /// Seed notes for a uid without going through [createNote], so tests can
@@ -54,15 +57,21 @@ class InMemoryNotesRepository implements NotesRepository {
   List<Note> notesFor(String uid) => List<Note>.unmodifiable(_sorted(uid));
 
   @override
-  Stream<List<Note>> watchNotes(String uid) {
-    final controller = _streams.putIfAbsent(
-      uid,
+  Stream<List<Note>> watchNotes(
+    String uid, {
+    int limit = defaultNotesLimit,
+  }) {
+    final byLimit = _streams.putIfAbsent(uid, () => {});
+    final controller = byLimit.putIfAbsent(
+      limit,
       () => StreamController<List<Note>>.broadcast(sync: true),
     );
     // A fresh listener (StreamBuilder (re)subscribing) sees the current
     // notes — but not until after build, like a real snapshot.
     controller.onListen = () {
-      Future.microtask(() => controller.add(_sorted(uid)));
+      Future.microtask(
+        () => controller.add(_sorted(uid).take(limit).toList(growable: false)),
+      );
     };
     return controller.stream;
   }
@@ -117,7 +126,10 @@ class InMemoryNotesRepository implements NotesRepository {
 /// state.
 class ThrowingNotesRepository implements NotesRepository {
   @override
-  Stream<List<Note>> watchNotes(String uid) {
+  Stream<List<Note>> watchNotes(
+    String uid, {
+    int limit = defaultNotesLimit,
+  }) {
     return Stream.error(StateError('permission-denied'));
   }
 

@@ -113,7 +113,8 @@ users/{uid}/notes/{noteId}
 - **`noteId`** is an auto-generated Firestore document id
   (`collection().doc().id` — see `FirestoreNotesRepository.createNote`).
 - **`updatedAt`** is set on create and re-stamped on every edit; the
-  notes list is ordered by it, descending.
+  notes list is ordered by it, descending, and `watchNotes` caps the
+  query at 200 most recent notes by default (`defaultNotesLimit`).
 
 The app talks to Firestore only through the `NotesRepository`
 interface, so widget tests run against an in-memory fake
