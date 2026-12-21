@@ -39,8 +39,9 @@ class _NotesViewState extends State<NotesView> {
   String _editTitle = '';
   String _editBody = '';
 
-  /// A failed CRUD operation. Null while everything is working; rendered as
-  /// an error state in the body (view mode only).
+  /// A failed CRUD operation or validation error. Null while everything is
+  /// working; rendered as a dismissible inline banner above the notes list
+  /// (view mode only).
   Object? _error;
 
   /// Bumped after a cancelled delete so the swiped-off [Dismissible] is
@@ -119,13 +120,6 @@ class _NotesViewState extends State<NotesView> {
       );
     }
 
-    if (_error != null) {
-      return _ErrorState(
-        message: _error.toString(),
-        onDismiss: () => setState(() => _error = null),
-      );
-    }
-
     return StreamBuilder<List<Note>>(
       stream: widget.repository.watchNotes(_uid),
       builder: (context, snapshot) {
@@ -139,18 +133,27 @@ class _NotesViewState extends State<NotesView> {
           return const Center(child: CircularProgressIndicator());
         }
         final notes = snapshot.data ?? const <Note>[];
-        if (notes.isEmpty) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('No notes yet. Tap + to add one.'),
-            ),
-          );
-        }
-        return ListView.builder(
-          key: const Key('notes-list'),
-          itemCount: notes.length,
-          itemBuilder: (context, index) => _buildTile(notes[index]),
+        final Widget content = notes.isEmpty
+            ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text('No notes yet. Tap + to add one.'),
+                ),
+              )
+            : ListView.builder(
+                key: const Key('notes-list'),
+                itemCount: notes.length,
+                itemBuilder: (context, index) => _buildTile(notes[index]),
+              );
+        return Column(
+          children: [
+            if (_error != null)
+              _ErrorBanner(
+                message: _error.toString(),
+                onDismiss: () => setState(() => _error = null),
+              ),
+            Expanded(child: content),
+          ],
         );
       },
     );
@@ -219,9 +222,16 @@ class _NotesViewState extends State<NotesView> {
     }
     try {
       await widget.repository.deleteNote(_uid, note.id);
+      if (!mounted) return;
+      if (_error != null) {
+        setState(() => _error = null);
+      }
     } catch (e) {
       if (!mounted) return;
+      // The delete failed, so the note stays in the list. Bump the
+      // generation so the swiped-off Dismissible snaps back into view.
       setState(() {
+        _generation++;
         _error = e;
       });
     }
@@ -255,6 +265,7 @@ class _NotesViewState extends State<NotesView> {
       setState(() {
         _mode = _NotesMode.view;
         _editingId = '';
+        _error = null;
       });
     } catch (e) {
       if (!mounted) return;
@@ -396,6 +407,44 @@ class _EditorSheetState extends State<_EditorSheet> {
   }
 }
 
+/// Inline, dismissible banner shown above the notes list (or empty state)
+/// when a CRUD operation or validation check fails.
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message, required this.onDismiss});
+
+  final String message;
+  final void Function() onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.red.shade50,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline, color: Colors.red.shade800),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: Colors.red.shade900),
+              ),
+            ),
+            TextButton(
+              key: const Key('dismiss-error'),
+              onPressed: onDismiss,
+              child: const Text('Dismiss'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-screen error state used only for stream-level errors from
+/// [NotesRepository.watchNotes].
 class _ErrorState extends StatelessWidget {
   const _ErrorState({required this.message, required this.onDismiss});
 

@@ -14,7 +14,19 @@ import 'package:awesomenotes/repositories/notes_repository.dart';
 /// which a single-subscription stream rejects ("Stream has already been
 /// listened to").
 class InMemoryNotesRepository implements NotesRepository {
-  final Map<String, StreamController<List<Note>>> _streams = {};
+  InMemoryNotesRepository({
+    this.createError,
+    this.updateError,
+    this.deleteError,
+  });
+
+  /// When non-null, the matching CRUD method fails with this error while
+  /// keeping [watchNotes] healthy.
+  Object? createError;
+  Object? updateError;
+  Object? deleteError;
+
+  final Map<String, Map<int, StreamController<List<Note>>>> _streams = {};
   final Map<String, List<Note>> _notes = {};
 
   List<Note> _all(String uid) => _notes[uid] ?? const [];
@@ -26,9 +38,12 @@ class InMemoryNotesRepository implements NotesRepository {
   }
 
   void _emit(String uid) {
-    final controller = _streams[uid];
-    if (controller == null) return; // no one listening yet
-    controller.add(_sorted(uid));
+    final byLimit = _streams[uid];
+    if (byLimit == null) return; // no one listening yet
+    final sorted = _sorted(uid);
+    byLimit.forEach((limit, controller) {
+      controller.add(sorted.take(limit).toList(growable: false));
+    });
   }
 
   /// Seed notes for a uid without going through [createNote], so tests can
@@ -42,15 +57,21 @@ class InMemoryNotesRepository implements NotesRepository {
   List<Note> notesFor(String uid) => List<Note>.unmodifiable(_sorted(uid));
 
   @override
-  Stream<List<Note>> watchNotes(String uid) {
-    final controller = _streams.putIfAbsent(
-      uid,
+  Stream<List<Note>> watchNotes(
+    String uid, {
+    int limit = defaultNotesLimit,
+  }) {
+    final byLimit = _streams.putIfAbsent(uid, () => {});
+    final controller = byLimit.putIfAbsent(
+      limit,
       () => StreamController<List<Note>>.broadcast(sync: true),
     );
     // A fresh listener (StreamBuilder (re)subscribing) sees the current
     // notes — but not until after build, like a real snapshot.
     controller.onListen = () {
-      Future.microtask(() => controller.add(_sorted(uid)));
+      Future.microtask(
+        () => controller.add(_sorted(uid).take(limit).toList(growable: false)),
+      );
     };
     return controller.stream;
   }
@@ -61,6 +82,9 @@ class InMemoryNotesRepository implements NotesRepository {
     required String title,
     required String body,
   }) async {
+    if (createError != null) {
+      throw createError!;
+    }
     final now = DateTime.now().toUtc();
     final id = 'note-${_all(uid).length + 1}';
     final note = Note(id: id, title: title, body: body, updatedAt: now);
@@ -76,6 +100,9 @@ class InMemoryNotesRepository implements NotesRepository {
     required String title,
     required String body,
   }) async {
+    if (updateError != null) {
+      throw updateError!;
+    }
     final now = DateTime.now().toUtc();
     _notes[uid] = _all(uid)
         .map((n) => n.id == noteId
@@ -87,6 +114,9 @@ class InMemoryNotesRepository implements NotesRepository {
 
   @override
   Future<void> deleteNote(String uid, String noteId) async {
+    if (deleteError != null) {
+      throw deleteError!;
+    }
     _notes[uid] = _all(uid).where((n) => n.id != noteId).toList();
     _emit(uid);
   }
@@ -96,7 +126,10 @@ class InMemoryNotesRepository implements NotesRepository {
 /// state.
 class ThrowingNotesRepository implements NotesRepository {
   @override
-  Stream<List<Note>> watchNotes(String uid) {
+  Stream<List<Note>> watchNotes(
+    String uid, {
+    int limit = defaultNotesLimit,
+  }) {
     return Stream.error(StateError('permission-denied'));
   }
 
