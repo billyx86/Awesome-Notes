@@ -20,7 +20,7 @@ Future<void> main() async {
   );
 
   runApp(MaterialApp(
-      title: 'Flutter Demo',
+      title: 'Awesome Notes',
       theme: ThemeData(),
       darkTheme: ThemeData.dark(),
       themeMode: ThemeMode.system,
