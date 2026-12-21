@@ -26,13 +26,13 @@ lands on Verify email; a verified user lands on Notes.
 
 ## Getting started
 
-1. Install **Flutter 3.7.12** (or any release with Dart
-   `>=2.19.6 <3.0.0`) and add it to your `PATH`.
+1. Install **Flutter 3.50.3** (or any release with Dart
+   `>=3.5.0 <4.0.0`) and add it to your `PATH`.
 
    ```sh
    flutter --version
-   # Flutter 3.7.12 ...
-   # Tools • Dart 2.19.6 ...
+   # Flutter 3.50.3 ...
+   # Tools • Dart 3.14.3 ...
    ```
 
 2. Fetch dependencies:
