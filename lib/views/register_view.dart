@@ -2,7 +2,7 @@ import 'package:awesomenotes/constants/routes.dart';
 import 'package:awesomenotes/utilities/auth_validation.dart';
 import 'package:awesomenotes/utilities/show_error_dialog.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RegisterView extends StatefulWidget {
   const RegisterView({super.key});

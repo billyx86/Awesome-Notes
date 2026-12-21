@@ -2,7 +2,7 @@ import 'package:awesomenotes/constants/routes.dart';
 import 'package:awesomenotes/models/note.dart';
 import 'package:awesomenotes/repositories/notes_repository.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The app's home screen for signed-in, verified users.
 ///
@@ -66,7 +66,7 @@ class _NotesViewState extends State<NotesView> {
                   final shouldLogout = await showLogoutDialog(context);
                   if (shouldLogout) {
                     await FirebaseAuth.instance.signOut();
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     // The user is signed out; send them straight to login,
                     // discarding the whole stack so the back button can't
                     // re-enter the app.
