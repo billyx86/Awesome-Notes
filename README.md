@@ -125,6 +125,41 @@ flutter analyze   # static analysis (clean)
 flutter test      # widget + unit tests, no Firebase backend required
 ```
 
+See `test/` as the source of truth for the suite. It covers:
+
+- **Routes & placeholder Firebase options** (`test/widget_test.dart`)
+- **Models** — `Note` Firestore map round-trip and validation
+  (`test/lib/models/note_test.dart`)
+- **Auth validation** (`test/lib/utilities/auth_validation_test.dart`)
+- **Login & notes views** (`test/lib/views/login_view_test.dart`,
+  `test/lib/views/notes_view_test.dart`), exercised against the
+  in-memory and throwing fakes in `test/fakes/notes_repositories.dart`
+
+### Manual verification
+
+Run these checks in order before shipping changes:
+
+1. **Static analysis** (clean):
+
+   ```sh
+   flutter analyze
+   ```
+
+2. **Widget and unit tests** (no Firebase backend required — uses the
+   in-memory fake in `test/fakes/notes_repositories.dart`):
+
+   ```sh
+   flutter test
+   ```
+
+3. **Firestore security rules** (when verifying against a real Firebase
+   project — deploys `firestore.rules`; see
+   [Firestore security rules](#firestore-security-rules)):
+
+   ```sh
+   firebase deploy --only firestore:rules
+   ```
+
 ## Project layout
 
 ```
