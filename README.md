@@ -122,7 +122,7 @@ interface, so widget tests run against an in-memory fake
 
 ```sh
 flutter analyze   # static analysis (clean)
-flutter test      # 26 tests, no Firebase backend required
+flutter test      # widget + unit tests, no Firebase backend required
 ```
 
 ## Project layout
