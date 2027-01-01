@@ -1,6 +1,6 @@
 {
-    "name": "awesomenotes",
-    "short_name": "awesomenotes",
+    "name": "Awesome Notes",
+    "short_name": "Awesome Notes",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
